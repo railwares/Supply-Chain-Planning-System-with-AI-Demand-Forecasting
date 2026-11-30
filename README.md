@@ -103,6 +103,7 @@ flowchart TD
     
     AI -.->|"Metrics"| MLOPS
     MLOPS -.->|"New Version / Alerts"| AI
+```
 
 ## 🧠 AI Component
 
