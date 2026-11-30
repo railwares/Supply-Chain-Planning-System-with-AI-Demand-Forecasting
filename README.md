@@ -104,3 +104,42 @@ flowchart TD
     AI -.->|"Metrics"| MLOPS
     MLOPS -.->|"New Version / Alerts"| AI
 
+## 🧠 AI Component
+
+*   **Function:** Adaptive demand forecasting at the `item_id × warehouse_id × time period` level.
+*   **Type:** Supervised regression for multi-step time-series forecasting.
+*   **Target Metric:** Adjusted sales quantity (`sales_qty_adj`).
+*   **Output:** `forecast_qty`, `confidence_lower`, `confidence_upper`, `confidence`, and a `degraded_flag` (indicating low confidence or anomaly). 
+*   **Confidence Logic:** Calculated dynamically based on the width of the confidence interval: `Confidence = 1 - ((upper_quantile - lower_quantile) / median_forecast)`.
+
+## 💻 Prototype
+
+The prototype is implemented in Python using **Google Colab**.
+
+*   **Libraries:** `pandas`, `numpy`, `lightgbm`, `scikit-learn`.
+*   **Data Cleaning:** Rule-based handling of artificial zeros (stockouts) using rolling averages and anomaly capping (Z-score > 3.5).
+*   **Model:** LightGBM with **Quantile Regression** (three models for α=0.1, 0.5, 0.9).
+*   **Fallback:** If a product has less than 90 days of history, the system uses a Seasonal Naive method and flags the result as `Degraded=True`.
+
+## 📊 Results
+
+Tested on 10 different scenarios (regular days, promos, holidays, new products, weather drops):
+
+*   **WAPE (Weighted Absolute Percentage Error):** ~13-14% (highly acceptable for daily SKU-level logistics).
+*   **Forecast Accuracy (within tolerance):** 70% (7 out of 10 tests).
+*   **Escalation Precision:** 100%. The system successfully identified all critical anomalies and low-confidence forecasts, setting `Degraded=True` and preventing automatic implementation of faulty plans.
+
+## ⚠️ Limitations
+
+*   Trained on a synthetic dataset (6,210 records), which lacks the full complexity of real-world market noise.
+*   The model struggles with extreme, rare weather events (e.g., sudden temperature drops) due to a lack of historical examples.
+*   The fallback method for new products (Seasonal Naive) is too basic and yields high errors.
+*   No automated MLOps or real-time REST API integration with actual ERP/WMS systems yet.
+
+## 🚀 Future Development
+
+1.  **Real Data Training:** Retrain the model on 2-3 years of real enterprise historical data.
+2.  **Look-alike Modeling:** Replace the basic Seasonal Naive fallback with a smarter algorithm that finds similar products for new SKUs.
+3.  **External Factors:** Integrate additional data sources (competitor prices, snowstorm forecasts, social trends).
+4.  **MLOps Integration:** Set up automated data drift monitoring and auto-retraining pipelines (e.g., using MLflow).
+5.  **Web UI & API:** Develop a full web interface for planners and connect the AI module to the main system via REST API.
